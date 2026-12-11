@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Помощник</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:var(--tg-theme-bg-color,#ffffff);
+  --text:var(--tg-theme-text-color,#111111);
+  --hint:var(--tg-theme-hint-color,#8a8a8e);
+  --btn:var(--tg-theme-button-color,#2481cc);
+  --btntext:var(--tg-theme-button-text-color,#ffffff);
+  --card:var(--tg-theme-secondary-bg-color,#f1f1f5);
+  --line:rgba(128,128,128,.25);
+  --ok:#34c759;
+  --bad:#ff3b30;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:var(--tg-theme-bg-color,#17212b);
+    --text:var(--tg-theme-text-color,#f5f5f5);
+    --card:var(--tg-theme-secondary-bg-color,#232e3c);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+#app{max-width:560px;margin:0 auto;padding:12px 14px calc(88px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px}
+.hint{color:var(--hint);font-size:14px}
+.big{font-size:32px;font-weight:700;letter-spacing:-.5px;margin:2px 0 4px}
+.title{font-weight:600;font-size:17px;overflow-wrap:anywhere}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+h2{font-size:15px;margin:0 0 10px;color:var(--hint);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+input[type=text],input[type=number]{width:100%;border:0;border-radius:12px;padding:12px 14px;
+  font-size:16px;background:var(--bg);color:var(--text);outline:none;margin-bottom:8px}
+input::placeholder{color:var(--hint)}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;
+  background:var(--btn);color:var(--btntext);width:100%}
+.btn.small{width:auto;padding:9px 14px;font-size:14px}
+.btn.ghost{background:transparent;color:var(--btn);border:1px solid var(--line)}
+.btn:active,.chip:active,.icon:active,.day:active{opacity:.7}
+.icon{border:0;background:transparent;font-size:18px;padding:6px;color:var(--text)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;
+  padding:6px 11px;font-size:14px}
+.chip.on{background:var(--btn);color:var(--btntext);border-color:transparent}
+.seg{display:inline-flex;background:var(--bg);border-radius:10px;padding:3px;margin-bottom:8px}
+.seg button{border:0;background:transparent;color:var(--hint);padding:6px 14px;border-radius:8px;font-size:14px;font-weight:600}
+.seg button.on{background:var(--btn);color:var(--btntext)}
+.track{height:8px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:6px}
+.fill{height:100%;border-radius:99px;background:var(--btn);transition:width .3s}
+.cat{margin-bottom:12px}.cat:last-child{margin-bottom:0}
+.sp{display:flex;justify-content:space-between;gap:8px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .amt{font-weight:600;white-space:nowrap}
+.dlabel{font-size:13px;color:var(--hint);margin:10px 0 2px}
+.strip{display:flex;gap:6px;margin-top:12px}
+.day{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--hint);border-radius:12px;
+  padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}
+.day .dm{font-size:16px;font-weight:700;height:22px;line-height:22px}
+.day.on{background:var(--ok);border-color:transparent;color:#fff}
+.day.today{box-shadow:0 0 0 2px var(--btn) inset}
+.check{width:26px;height:26px;border-radius:50%;border:2px solid var(--hint);background:transparent;
+  color:#fff;font-size:15px;line-height:1;flex:none;padding:0}
+.check.on{background:var(--ok);border-color:var(--ok)}
+.done{text-decoration:line-through;color:var(--hint)}
+.empty{text-align:center;color:var(--hint);padding:18px 8px}
+.banner{background:var(--bad);color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:transparent;color:var(--hint);padding:9px 0 8px;font-size:12px;
+  display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .e{font-size:22px;line-height:1}
+nav button.on{color:var(--btn);font-weight:600}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:rgba(0,0,0,.8);color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;
+  opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app"><div class="empty">Загрузка…</div></div>
+<nav id="tabs" hidden></nav>
+<div id="toast"></div>
+<script>
+//#helpers
+const tg = window.Telegram && window.Telegram.WebApp;
+const cloud = (tg && tg.CloudStorage && tg.initData && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'))
+  ? tg.CloudStorage : null;
+
+const pad = (n) => String(n).padStart(2, '0');
+const dint = (d) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+const fromInt = (n) => new Date(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100);
+const addD = (n, k) => { const d = fromInt(n); d.setDate(d.getDate() + k); return dint(d); };
+const today = () => dint(new Date());
+const fmt = (n) => (Math.round(n * 100) / 100).toLocaleString('ru-RU');
+const MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+
+function plural(n, one, few, many) {
+  const a = n % 10, b = n % 100;
+  if (a === 1 && b !== 11) return one;
+  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return few;
+  return many;
+}
+
+const CUR = '₽';
+const CATS = [
+  ['🍔', 'Еда', ['еда', 'кофе', 'обед', 'ужин', 'завтрак', 'пицц', 'продукт', 'магазин', 'кафе', 'ресторан', 'вода', 'шоколад', 'суши', 'чай', 'перекус', 'бургер', 'шаурм', 'доставк']],
+  ['🚕', 'Транспорт', ['такси', 'метро', 'автобус', 'бензин', 'проезд', 'маршрутк', 'парковк', 'поезд', 'билет']],
+  ['🎮', 'Досуг', ['кино', 'игр', 'подписк', 'концерт', 'театр', 'музей', 'клуб']],
+  ['🛍', 'Покупки', ['одежд', 'обув', 'куртк', 'подарок', 'телефон', 'кроссовк']],
+  ['💊', 'Здоровье', ['аптек', 'лекарств', 'врач', 'зуб', 'анализ']],
+  ['🏠', 'Дом', ['интернет', 'связь', 'аренд', 'коммунал', 'свет', 'ремонт']],
+  ['📦', 'Другое', []],
+];
+
+function guess(text) {
+  const l = text.toLowerCase();
+  for (let i = 0; i < CATS.length; i++) {
+    if (CATS[i][2].some((w) => l.includes(w))) return i;
+  }
+  return CATS.length - 1;
+}
+
+function streak(h) {
+  const s = new Set(h.d);
+  let d = today();
+  if (!s.has(d)) d = addD(d, -1);
+  let n = 0;
+  while (s.has(d)) { n++; d = addD(d, -1); }
+  return n;
+}
+
+// ---- хранилище: Telegram CloudStorage, а вне Telegram localStorage ----
+const store = {
+  getItems(keys) {
+    return new Promise((res, rej) => {
+      if (cloud) {
+        cloud.getItems(keys, (e, v) => (e ? rej(new Error(String(e))) : res(v || {})));
+      } else {
+        const o = {};
+        try {
+          keys.forEach((k) => {
+            const x = localStorage.getItem('tgapp_' + k);
+            if (x !== null) o[k] = x;
+          });
+        } catch (_) {}
+        res(o);
+      }
+    });
+  },
+  setItem(k, v) {
+    return new Promise((res, rej) => {
+      if (cloud) {
+        cloud.setItem(k, v, (e, ok) => (e || !ok ? rej(new Error(String(e || 'не сохранилось'))) : res()));
+      } else {
+        try { localStorage.setItem('tgapp_' + k, v); } catch (_) {}
+        res();
+      }
+    });
+  },
+  removeItems(keys) {
+    return new Promise((res, rej) => {
+      if (cloud) {
+        cloud.removeItems(keys, (e) => (e ? rej(new Error(String(e))) : res()));
+      } else {
+        try { keys.forEach((k) => localStorage.removeItem('tgapp_' + k)); } catch (_) {}
+        res();
+      }
+    });
+  },
+};
+
+// Значение в CloudStorage ограничено 4096 символами, поэтому режем на части.
+const CH = 3000;
+const saved = {};
+
+function splitSafe(s) {
+  const out = [];
+  let i = 0;
+  while (i < s.length) {
+    let end = Math.min(i + CH, s.length);
+    if (end < s.length) {
+      const c = s.charCodeAt(end - 1);
+      if (c >= 0xD800 && c <= 0xDBFF) end--;
+    }
+    out.push(s.slice(i, end));
+    i = end;
+  }
+  return out;
+}
+
+async function loadBig(name) {
+  const nk = name + '_n';
+  const m = await store.getItems([nk]);
+  const n = parseInt(m[nk] || '0', 10);
+  if (!n) return null;
+  const keys = [];
+  for (let i = 0; i < n; i++) keys.push(name + '_' + i);
+  const parts = await store.getItems(keys);
+  saved[nk] = String(n);
+  keys.forEach((k) => { saved[k] = parts[k] || ''; });
+  const s = keys.map((k) => parts[k] || '').join('');
+  return JSON.parse(s);
+}
+
+async function saveBig(name, obj) {
+  const nk = name + '_n';
+  const chunks = splitSafe(JSON.stringify(obj));
+  const oldN = parseInt(saved[nk] || '0', 10);
+  for (let i = 0; i < chunks.length; i++) {
+    const k = name + '_' + i;
+    if (saved[k] !== chunks[i]) {
+      await store.setItem(k, chunks[i]);
+      saved[k] = chunks[i];
+    }
+  }
+  if (saved[nk] !== String(chunks.length)) {
+    await store.setItem(nk, String(chunks.length));
+    saved[nk] = String(chunks.length);
+  }
+  const old = [];
+  for (let i = chunks.length; i < oldN; i++) {
+    old.push(name + '_' + i);
+    delete saved[name + '_' + i];
+  }
+  if (old.length) await store.removeItems(old);
+}
+//#endhelpers
+
+// ---- состояние ----
+const data = { exp: [], hab: [], shop: [] };
+const ui = { period: 'month' };
+let readOnly = false;
+let queue = Promise.resolve();
+
+function commit(name) {
+  if (readOnly) return;
+  queue = queue
+    .then(() => saveBig(name, data[name]))
+    .catch((e) => { console.error(e); toast('Не удалось сохранить'); });
+}
+
+// ---- мелкие помощники интерфейса ----
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value') e.value = v;
+    else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat(2)) {
+    if (c === null || c === undefined || c === false) continue;
+    e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return e;
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function haptic(kind) {
+  try {
+    if (!tg || !tg.HapticFeedback) return;
+    if (kind === 'tap') tg.HapticFeedback.selectionChanged();
+    else tg.HapticFeedback.notificationOccurred(kind);
+  } catch (_) {}
+}
+
+function confirmAsk(msg, cb) {
+  if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')) {
+    tg.showConfirm(msg, (ok) => { if (ok) cb(); });
+  } else if (window.confirm(msg)) {
+    cb();
+  }
+}
+
+function bar(v, max) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (v / max) * 100)) : 0;
+  return h('div', { class: 'track' }, h('div', { class: 'fill', style: 'width:' + pct + '%' }));
+}
+
+function dayLabel(n) {
+  const t = today();
+  if (n === t) return 'Сегодня';
+  if (n === addD(t, -1)) return 'Вчера';
+  return (n % 100) + ' ' + MON[Math.floor(n / 100) % 100 - 1];
+}
+
+function onEnter(el, fn) {
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fn(); } });
+}
+
+// ================= РАСХОДЫ =================
+function buildExpenses() {
+  const root = h('section');
+  const top = h('div');
+  const bottom = h('div');
+  const what = h('input', { type: 'text', placeholder: 'На что (например, кофе)', maxlength: '60', enterkeyhint: 'next' });
+  const amt = h('input', { type: 'number', inputmode: 'decimal', placeholder: 'Сумма, ' + CUR, enterkeyhint: 'done' });
+  const chips = h('div', { class: 'chips' });
+  let cat = null;
+  let manual = false;
+
+  function drawChips() {
+    chips.replaceChildren(...CATS.map((c, i) =>
+      h('button', {
+        class: 'chip' + (cat === i ? ' on' : ''), type: 'button',
+        onclick: () => { cat = i; manual = true; drawChips(); },
+      }, c[0] + ' ' + c[1])));
+  }
+
+  what.addEventListener('input', () => {
+    if (!manual) { cat = what.value.trim() ? guess(what.value) : null; drawChips(); }
+  });
+
+  function add() {
+    const v = parseFloat(String(amt.value).replace(',', '.'));
+    if (!(v > 0) || v > 1e9) { toast('Введи сумму'); amt.focus(); return; }
+    const text = what.value.trim().slice(0, 60) || 'Без названия';
+    const c = cat === null ? guess(text) : cat;
+    data.exp.push([today(), Math.round(v * 100) / 100, text, c]);
+    if (data.exp.length > 4000) data.exp.splice(0, data.exp.length - 4000);
+    commit('exp');
+    what.value = ''; amt.value = ''; cat = null; manual = false;
+    drawChips();
+    render();
+    haptic('success');
+  }
+
+  onEnter(what, () => amt.focus());
+  onEnter(amt, add);
+
+  const form = h('div', { class: 'card' },
+    h('h2', null, 'Новый расход'), what, amt, chips,
+    h('button', { class: 'btn', type: 'button', onclick: add }, 'Добавить'));
+
+  function render() {
+    const now = today();
+    const from = ui.period === 'week' ? addD(now, -6) : Math.floor(now / 100) * 100 + 1;
+    const days = ui.period === 'week' ? 7 : now % 100;
+    const items = data.exp.filter((e) => e[0] >= from && e[0] <= now);
+    const total = items.reduce((a, e) => a + e[1], 0);
+    const todaySum = items.filter((e) => e[0] === now).reduce((a, e) => a + e[1], 0);
+    const by = CATS.map(() => 0);
+    items.forEach((e) => { by[e[3]] += e[1]; });
+    const rows = by.map((s, i) => [i, s]).filter((r) => r[1] > 0).sort((a, b) => b[1] - a[1]);
+
+    top.replaceChildren(h('div', { class: 'card' },
+      h('div', { class: 'seg' },
+        ['week', 'month'].map((p) => h('button', {
+          class: ui.period === p ? 'on' : '', type: 'button',
+          onclick: () => { ui.period = p; render(); },
+        }, p === 'week' ? '7 дней' : 'Месяц'))),
+      h('div', { class: 'big' }, fmt(total) + ' ' + CUR),
+      h('div', { class: 'hint' }, 'в среднем ' + fmt(total / days) + ' ' + CUR + ' в день · сегодня ' + fmt(todaySum) + ' ' + CUR)));
+
+    const catCard = h('div', { class: 'card' }, h('h2', null, 'По категориям'),
+      rows.length
+        ? rows.map(([i, s]) => h('div', { class: 'cat' },
+          h('div', { class: 'sp' },
+            h('span', null, CATS[i][0] + ' ' + CATS[i][1]),
+            h('b', null, fmt(s) + ' ' + CUR + ' · ' + Math.round((s / total) * 100) + '%')),
+          bar(s, rows[0][1])))
+        : h('div', { class: 'empty' }, 'Пока пусто. Добавь первый расход выше.'));
+
+    const recent = [];
+    for (let i = data.exp.length - 1; i >= 0 && recent.length < 15; i--) recent.push(i);
+    let lastDay = null;
+    const hist = recent.map((i) => {
+      const e = data.exp[i];
+      const parts = [];
+      if (e[0] !== lastDay) { lastDay = e[0]; parts.push(h('div', { class: 'dlabel' }, dayLabel(e[0]))); }
+      parts.push(h('div', { class: 'item' },
+        h('span', null, CATS[e[3]][0]),
+        h('div', { class: 'grow' }, h('div', { class: 'title' }, e[2]), h('div', { class: 'hint' }, CATS[e[3]][1])),
+        h('span', { class: 'amt' }, fmt(e[1]) + ' ' + CUR),
+        h('button', {
+          class: 'icon', type: 'button', title: 'Удалить',
+          onclick: () => confirmAsk('Удалить «' + e[2] + '»?', () => {
+            const k = data.exp.indexOf(e);
+            if (k >= 0) data.exp.splice(k, 1);
+            commit('exp'); render();
+          }),
+        }, '✕')));
+      return parts;
+    });
+    const histCard = h('div', { class: 'card' }, h('h2', null, 'Последние'),
+      hist.length ? hist : h('div', { class: 'empty' }, 'Записей пока нет'));
+    bottom.replaceChildren(catCard, histCard);
+  }
+
+  root.append(top, form, bottom);
+  return { root, render };
+}
+
+// ================= ПРИВЫЧКИ =================
+function buildHabits() {
+  const root = h('section');
+  const top = h('div');
+  const list = h('div');
+  const inp = h('input', { type: 'text', placeholder: 'Новая привычка, например: Зарядка', maxlength: '40', enterkeyhint: 'done' });
+
+  function addHabit() {
+    const name = inp.value.trim().slice(0, 40);
+    if (!name) return;
+    if (data.hab.some((x) => x.n.toLowerCase() === name.toLowerCase())) { toast('Такая привычка уже есть'); return; }
+    data.hab.push({ n: name, d: [] });
+    commit('hab');
+    inp.value = '';
+    render();
+    haptic('success');
+  }
+  onEnter(inp, addHabit);
+
+  function toggle(x, day) {
+    const k = x.d.indexOf(day);
+    if (k >= 0) x.d.splice(k, 1); else x.d.push(day);
+    const limit = addD(today(), -400);
+    x.d = x.d.filter((v) => v >= limit).sort((a, b) => a - b);
+    commit('hab');
+    render();
+    haptic('tap');
+  }
+
+  function card(x) {
+    const now = today();
+    const set = new Set(x.d);
+    const s = streak(x);
+    const cells = [];
+    for (let k = 6; k >= 0; k--) {
+      const day = addD(now, -k);
+      const on = set.has(day);
+      cells.push(h('button', {
+        class: 'day' + (on ? ' on' : '') + (k === 0 ? ' today' : ''), type: 'button',
+        onclick: () => toggle(x, day),
+      }, h('span', null, WD[fromInt(day).getDay()]), h('span', { class: 'dm' }, on ? '✓' : '')));
+    }
+    return h('div', { class: 'card' },
+      h('div', { class: 'row' },
+        h('div', { class: 'grow' },
+          h('div', { class: 'title' }, x.n),
+          h('div', { class: 'hint' }, s ? '🔥 ' + s + ' ' + plural(s, 'день', 'дня', 'дней') + ' подряд' : 'серии пока нет')),
+        h('button', {
+          class: 'icon', type: 'button', title: 'Удалить',
+          onclick: () => confirmAsk('Удалить привычку «' + x.n + '»?', () => {
+            const k = data.hab.indexOf(x);
+            if (k >= 0) data.hab.splice(k, 1);
+            commit('hab'); render();
+          }),
+        }, '🗑')),
+      h('div', { class: 'strip' }, cells));
+  }
+
+  function render() {
+    const now = today();
+    const doneN = data.hab.filter((x) => x.d.includes(now)).length;
+    top.replaceChildren(h('div', { class: 'card' },
+      h('div', { class: 'hint' }, 'Сегодня выполнено'),
+      h('div', { class: 'big' }, data.hab.length ? doneN + ' из ' + data.hab.length : '—'),
+      data.hab.length ? bar(doneN, data.hab.length) : null));
+    list.replaceChildren(...(data.hab.length
+      ? data.hab.map(card)
+      : [h('div', { class: 'empty' }, 'Привычек пока нет. Добавь первую ниже.')]));
+  }
+
+  const form = h('div', { class: 'card' }, h('h2', null, 'Новая привычка'), inp,
+    h('button', { class: 'btn', type: 'button', onclick: addHabit }, 'Добавить'));
+  root.append(top, list, form);
+  return { root, render };
+}
+
+// ================= ПОКУПКИ =================
+function buildShop() {
+  const root = h('section');
+  const top = h('div');
+  const list = h('div');
+  const inp = h('input', { type: 'text', placeholder: 'Что купить (можно через запятую)', maxlength: '200', enterkeyhint: 'done' });
+
+  function addItems() {
+    const items = inp.value.split(/[,;\n]+/).map((s) => s.trim().slice(0, 60)).filter(Boolean);
+    if (!items.length) return;
+    items.forEach((t) => data.shop.push({ t, done: false }));
+    commit('shop');
+    inp.value = '';
+    render();
+    haptic('success');
+  }
+  onEnter(inp, addItems);
+
+  function render() {
+    const done = data.shop.filter((x) => x.done).length;
+    top.replaceChildren(h('div', { class: 'card' },
+      h('div', { class: 'hint' }, 'Куплено'),
+      h('div', { class: 'big' }, data.shop.length ? done + ' из ' + data.shop.length : '—'),
+      data.shop.length ? bar(done, data.shop.length) : null));
+
+    const rows = data.shop.map((x) => h('div', { class: 'item' },
+      h('button', {
+        class: 'check' + (x.done ? ' on' : ''), type: 'button',
+        onclick: () => { x.done = !x.done; commit('shop'); render(); haptic('tap'); },
+      }, x.done ? '✓' : ''),
+      h('div', { class: 'grow title' + (x.done ? ' done' : '') }, x.t),
+      h('button', {
+        class: 'icon', type: 'button', title: 'Удалить',
+        onclick: () => {
+          const k = data.shop.indexOf(x);
+          if (k >= 0) data.shop.splice(k, 1);
+          commit('shop'); render();
+        },
+      }, '✕')));
+
+    const actions = data.shop.length ? h('div', { class: 'row', style: 'margin-top:12px' },
+      h('button', {
+        class: 'btn small ghost', type: 'button',
+        onclick: () => { data.shop = data.shop.filter((x) => !x.done); commit('shop'); render(); },
+      }, '🧹 Убрать купленное'),
+      h('button', {
+        class: 'btn small ghost', type: 'button',
+        onclick: () => confirmAsk('Очистить весь список?', () => { data.shop = []; commit('shop'); render(); }),
+      }, '🗑 Очистить всё')) : null;
+
+    list.replaceChildren(h('div', { class: 'card' },
+      rows.length ? rows : h('div', { class: 'empty' }, 'Список пуст'), actions));
+  }
+
+  const form = h('div', { class: 'card' }, h('h2', null, 'Добавить'), inp,
+    h('button', { class: 'btn', type: 'button', onclick: addItems }, 'Добавить в список'));
+  root.append(top, list, form);
+  return { root, render };
+}
+
+// ================= ЗАПУСК =================
+async function init() {
+  const app = document.getElementById('app');
+  if (tg) {
+    try { tg.ready(); tg.expand(); } catch (_) {}
+  }
+
+  let failed = false;
+  for (const name of ['exp', 'hab', 'shop']) {
+    try {
+      const v = await loadBig(name);
+      data[name] = Array.isArray(v) ? v : [];
+    } catch (e) {
+      console.error(e);
+      failed = true;
+    }
+  }
+  if (failed) readOnly = true;
+
+  const TABS = [
+    ['exp', '💰', 'Расходы', buildExpenses],
+    ['hab', '✅', 'Привычки', buildHabits],
+    ['shop', '🛒', 'Покупки', buildShop],
+  ];
+  const views = {};
+  const nav = document.getElementById('tabs');
+  const btns = {};
+
+  function show(id) {
+    for (const [tid] of TABS) {
+      views[tid].root.hidden = tid !== id;
+      btns[tid].classList.toggle('on', tid === id);
+    }
+    views[id].render();
+    window.scrollTo(0, 0);
+    try { history.replaceState(null, '', '#' + id); } catch (_) {}
+  }
+
+  app.replaceChildren();
+  if (failed) {
+    app.append(h('div', { class: 'banner' },
+      'Не удалось загрузить сохранённые данные. Чтобы ничего не потерять, сохранение отключено. Закрой и открой приложение ещё раз.'));
+  }
+  for (const [id, emoji, label, build] of TABS) {
+    views[id] = build();
+    views[id].root.hidden = true;
+    app.append(views[id].root);
+    btns[id] = h('button', { type: 'button', onclick: () => { show(id); haptic('tap'); } },
+      h('span', { class: 'e' }, emoji), label);
+    nav.append(btns[id]);
+  }
+  nav.hidden = false;
+  const start = location.hash.replace('#', '');
+  show(TABS.some((t) => t[0] === start) ? start : 'exp');
+}
+
+init();
+</script>
+</body>
+</html>
